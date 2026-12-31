@@ -36,6 +36,11 @@ vol5/index.html     제5권 전자책 (단일 파일)
 
 다음 권(제6권~)이 나오면 `vol6/index.html` 로 넣고 `index.html` 의 카드 목록에 한 장을 더하면 됩니다.
 
+## 배포
+
+- GitHub Pages 주소: https://sundong28.github.io/hanja-diary/
+- 사이트는 `gh-pages` 브랜치에서 올라갑니다. 내용을 고친 뒤에는 `main` 과 `gh-pages` 두 브랜치에 함께 push해 주세요.
+
 ---
 
 仙洞山人 · 선동산인의 한자 그림일기
