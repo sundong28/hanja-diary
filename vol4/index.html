@@ -565,7 +565,7 @@ function renderKids(){
     +   '<div class="ksec"><div class="lab"><span class="no">2</span>오늘의 낱말 <small>생활 낱말 세 개</small></div><div class="kwords">'+words+'</div></div>'
     +   '<div class="ksec"><div class="lab"><span class="no">3</span>따라 쓰기 <small>연한 글씨 위에 손가락으로</small></div>'
     +     '<div class="trace-wrap">'
-    +       '<div class="trace-col"><div class="trace-box" id="ktracebox"><span class="guide" id="kguide">'+ch+'</span><canvas id="kcanvas"></canvas><div class="stroke-ov" aria-hidden="true"></div></div>'
+    +       '<div class="trace-col"><div class="trace-box" id="ktracebox"><span class="guide" id="kguide">'+ch+'</span><canvas id="kcanvas"></canvas></div>'
     +       '<button class="tbtn ghost" data-act="kclear">쓴 것 지우기</button></div>'
     +       '<div class="trace-tools"><button class="tbtn primary" data-act="kplay-stroke">▶ 필순 따라가기</button>'
     +       '<div class="anim-box" id="kanim" data-act="kplay-stroke" role="button" aria-label="필순 다시 보기"><div class="anim-hint">여기를 눌러도<br>한 획씩 차례로 나타나요</div></div></div>'
@@ -583,7 +583,7 @@ function renderKids(){
   twkScan(view);
   setTabs('kids');
 
-  var cv = document.getElementById('kcanvas'); if(cv) mountCanvas(cv, ch, '#3B2E25', 'k:'+ch, playKidsStroke, 'kids');
+  var cv = document.getElementById('kcanvas'); if(cv) mountCanvas(cv, ch, '#3B2E25', 'k:'+ch, null, 'kids');
   var ta = document.getElementById('kdiary');
   if(ta) ta.addEventListener('input', function(){ S.kdiary[ch] = ta.value; set('hjvol4_kids_diary', S.kdiary); });
 }
@@ -633,16 +633,21 @@ function revealHost(box){
   }
 }
 function playKidsStroke(){
+  // 2027-01-01 서방님 지시: 아이들용은 왼쪽 칸(따라 쓰기)과 오른쪽 큰 칸(필순 보기)의 역할을 나눈다.
+  // 필순은 오른쪽 큰 칸(#kanim)에서만 크게 재생하고, 왼쪽 따라 쓰기 칸의 손글씨는 건드리지 않는다.
   var ch = KIDS[Math.min(20, Math.max(1, S.kd|0)) - 1];
-  var obox = view.querySelector('.trace-box .stroke-ov');
   var rbox = document.getElementById('kanim');
-  var has = !!K[ch];
-  if(obox && has) animPlay(obox, ch, true);
-  if(rbox) animPlay(rbox, ch, false);
-  if(obox && has) revealHost(obox);
+  if(!rbox) return;
+  animPlay(rbox, ch, false);
+  revealHost(rbox);
 }
 function playAdultStroke(ch){
-  var obox = view.querySelector('.atrace .box[data-ch="' + ch + '"] .stroke-ov');
+  // 2027-01-01 서방님 지시: 필순을 보여 주기 전에 그 칸에 쓴 내 손글씨(와 저장된 획)를 먼저 깨끗이 지운다.
+  var box = view.querySelector('.atrace .box[data-ch="' + ch + '"]');
+  if(!box) return;
+  var cv = box.querySelector('canvas');
+  if(cv && cv._clear) cv._clear();
+  var obox = box.querySelector('.stroke-ov');
   if(obox) animPlay(obox, ch, true);
   revealHost(obox);
 }
