@@ -188,7 +188,7 @@ svg .sp { fill:#6A5A4C; } svg .sn { fill:#C2502C; }
 .aorigin { flex:1; min-width:0; }
 .aorigin .lab, .alab { font-family:sans-serif; font-size:10.5px; font-weight:700; letter-spacing:.1em; color:#8E3B2E; }
 .aorigin p { margin:4px 0 0; font-size:13.5px; line-height:1.66; text-align:justify; word-break:keep-all; }
-.ablock { margin-top:10px; }
+.asec { margin-top:10px; }
 .awords { display:grid; gap:7px; margin-top:6px; }
 .aword { border:1px solid #B5A486; background:rgba(252,249,240,.6); padding:7px 9px; display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; }
 .aword .w { font-family:"UnGung","HJKai",serif; font-size:22px; line-height:1.15; color:#1F1B17; }
@@ -273,6 +273,37 @@ body.mode-stamp .stampsheet { border-color:#B5A486; border-radius:3px; backgroun
 }
 /* TW-Kai(HJKai)·HJWenKai 폴백 글자 전용 먹 굵기 보정 — 26px 기준 +0.35px = 0.0135em */
 .twk { -webkit-text-stroke:0.0135em currentColor; paint-order:stroke fill; }
+
+/* ── 2027-01-01 그 자리 필순 재생 · 버튼 배치 (샘플 확정안) ── */
+.stroke-ov { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity .3s ease; }
+.stroke-ov.on { opacity:1; }
+.stroke-ov svg { display:block; width:78%; height:78%; }
+.stroke-ov path { opacity:0; transition:opacity .22s; }
+.trace-box .guide, .atrace .box .guide { transition:opacity .3s ease; }
+.trace-box.stroking .guide, .atrace .box.stroking .guide { opacity:.06; }
+button.box, button.kbig { padding:0; font:inherit; color:inherit; }
+button.box { cursor:pointer; }
+.aglyph button.box { display:flex; align-items:center; justify-content:center; }
+.aglyph .ahan { margin-top:3px; font-family:sans-serif; font-size:9px; font-weight:700; color:#8E3B2E; line-height:1.35; word-break:keep-all; }
+/* 아이들용: 왼쪽 = 따라 쓰기 칸 + 그 아래 '쓴 것 지우기' / 오른쪽 = '▶ 필순 따라가기' + 큰 필순 재생 칸 */
+.trace-wrap { align-items:stretch; }
+.trace-col { flex:none; width:150px; display:flex; flex-direction:column; gap:8px; }
+.trace-col .tbtn { width:100%; padding:8px 6px; flex:1 1 auto; }
+.trace-tools { display:flex; flex-direction:column; gap:8px; flex:1; min-width:0; }
+.trace-tools .tbtn.primary { padding:9px 8px; font-size:14px; }
+.trace-tools .anim-box { width:auto; height:auto; flex:1 1 auto; min-height:150px; margin-top:0; cursor:pointer; }
+.trace-tools .anim-box svg { inset:5%; width:90%; height:90%; }
+.trace-tools .anim-box .anim-hint { font-size:12px; }
+.kbigcol { flex:none; display:flex; flex-direction:column; align-items:center; gap:3px; }
+button.kbig { cursor:pointer; }
+.khint { font-size:9.5px; font-weight:700; color:#A08060; white-space:nowrap; }
+/* 어른용: 쓰기 칸 아래 왼쪽 '쓴 것 지우기' · 오른쪽 '▶ 필순 보기' */
+.atrace .box { cursor:pointer; }
+.atrace .atools { max-width:320px; }
+.atools .abtn.wide { flex:1; }
+.abtn.primary { background:#2F4150; border-color:#2F4150; color:#F0E8D6; font-weight:700; }
+.dpill[disabled] { opacity:.35; }
+.navbtn[disabled] { opacity:.35; }
 </style>
 </head>
 <body>
@@ -371,12 +402,12 @@ function animSvg(ch){
    손을 대는 순간 먼저 쓴 획이 사라졌다. 이제는 상자 크기가 정말로 바뀔 때만 캔버스를 다시 잡고,
    그린 획은 메모리(그리고 기기 저장 hjvol2_trace)에 획 단위로 쌓아 두어 다시 그리기에도 그대로 남는다.
    획을 지우는 것은 오직 `쓴 것 지우기` 버튼(_clear)뿐이다. */
-function mountCanvas(canvas, ch, color, key){
+function mountCanvas(canvas, ch, color, key, onTap, lwMode){
   var ctx = canvas.getContext('2d');
   var dpr = window.devicePixelRatio || 1;
   if(!S.trace || typeof S.trace !== 'object') S.trace = {};
   var strokes = (key && Array.isArray(S.trace[key])) ? S.trace[key].map(function(s){ return s.slice(); }) : [];
-  var cur = null, drawing = false, last = null;
+  var cur = null, drawing = false, last = null, downX = 0, downY = 0, downT = 0, moved = false;
   var box = {w: 1, h: 1};
   function style(){ ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color || '#3B2E25'; }
   function fit(){
@@ -389,7 +420,10 @@ function mountCanvas(canvas, ch, color, key){
     return true;
   }
   function measure(){ var r = canvas.getBoundingClientRect(); box.w = Math.max(1, r.width); box.h = Math.max(1, r.height); return r; }
-  function lineWidth(){ return Math.max(8, box.w * 0.055); }
+  function lineWidth(){
+    var m = Math.min(box.w, box.h);
+    return lwMode === 'adult' ? Math.min(6.5, Math.max(3.5, m * 0.032)) : Math.min(9, Math.max(5, m * 0.042));
+  }
   function drawStroke(st){
     if (!st || st.length < 2) return;
     ctx.lineWidth = lineWidth();
@@ -408,6 +442,8 @@ function mountCanvas(canvas, ch, color, key){
     if (fit()) redrawAll();   // 크기가 바뀔 때만 되돌아온 획을 다시 그림 — 같은 크기면 그대로 둔다
     style();
     drawing = true;
+    moved = false;
+    downX = e.clientX; downY = e.clientY; downT = Date.now();
     last = pos(e);
     cur = [Math.round(last.x / last.w * 10000) / 10000, Math.round(last.y / last.h * 10000) / 10000];
     try { canvas.setPointerCapture(e.pointerId); } catch(_) {}
@@ -415,6 +451,11 @@ function mountCanvas(canvas, ch, color, key){
   function move(e){
     if (!drawing) return;
     if (e.pointerType === 'mouse' && e.buttons === 0) { end(); return; }
+    if (!moved) {
+      var dx = e.clientX - downX, dy = e.clientY - downY;
+      if (dx * dx + dy * dy < 36) return;   // 손끝이 살짝 흔들린 '톡'은 글씨로 치지 않는다
+      moved = true;
+    }
     var p = pos(e);
     ctx.lineWidth = lineWidth();
     ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
@@ -425,7 +466,10 @@ function mountCanvas(canvas, ch, color, key){
     if (!drawing) return;
     drawing = false;
     if (cur && cur.length >= 4) { strokes.push(cur); cur = null; save(); }
-    else { cur = null; }
+    else {
+      cur = null;
+      if (!moved && Date.now() - downT < 450 && typeof onTap === 'function') onTap();
+    }
   }
   canvas.addEventListener('pointerdown', begin);
   canvas.addEventListener('pointermove', move);
@@ -515,11 +559,15 @@ function renderKids(){
     +   '<div class="khead"><span class="day">DAY '+(day<10?'0':'')+day+'</span><span class="ttl">오늘의 한자</span><span class="pill">아이 · 제1부</span><span class="pill">'+(5+Math.floor((day-1)/5))+'주차</span><span class="char"><span class="hj">'+ch+'</span><span class="rd">'+esc(c.hun)+'</span></span></div>'
     +   '<div class="kimg"><img src="'+c.illumK+'" alt="'+esc(c.hun)+' 수채화"></div>'
     +   '<div class="ksec"><div class="lab"><span class="no">1</span>그림 속에서 찾아보기</div><div class="kobserve">'+esc(k.observe)+'</div></div>'
-    +   '<div class="ksec"><div class="kbigrow"><div class="kbig"><span class="hj">'+ch+'</span></div><p class="khook">“'+esc(k.hook)+'”</p></div><p class="kstory">'+hj(k.story)+'</p></div>'
+    +   '<div class="ksec"><div class="kbigrow"><div class="kbigcol"><button type="button" class="kbig" data-act="kplay-stroke" aria-label="'+ch+' 필순 따라가기"><span class="hj">'+ch+'</span></button><span class="khint">톡 누르면 필순</span></div><p class="khook">“'+esc(k.hook)+'”</p></div><p class="kstory">'+hj(k.story)+'</p></div>'
     +   '<div class="ksec"><div class="lab"><span class="no">2</span>오늘의 낱말 <small>생활 낱말 세 개</small></div><div class="kwords">'+words+'</div></div>'
     +   '<div class="ksec"><div class="lab"><span class="no">3</span>따라 쓰기 <small>연한 글씨 위에 손가락으로</small></div>'
-    +     '<div class="trace-wrap"><div class="trace-box"><span class="guide" id="kguide">'+ch+'</span><canvas id="kcanvas"></canvas></div>'
-    +     '<div class="trace-tools"><button class="tbtn primary" data-act="kplay-stroke">▶ 필순 따라가기</button><div class="anim-box" id="kanim"><div class="anim-hint">▶ 필순 따라가기를 누르면<br>한 획씩 차례로 나타나요</div></div><button class="tbtn ghost" data-act="kclear">쓴 것 지우기</button></div></div>'
+    +     '<div class="trace-wrap">'
+    +       '<div class="trace-col"><div class="trace-box" id="ktracebox"><span class="guide" id="kguide">'+ch+'</span><canvas id="kcanvas"></canvas><div class="stroke-ov" aria-hidden="true"></div></div>'
+    +       '<button class="tbtn ghost" data-act="kclear">쓴 것 지우기</button></div>'
+    +       '<div class="trace-tools"><button class="tbtn primary" data-act="kplay-stroke">▶ 필순 따라가기</button>'
+    +       '<div class="anim-box" id="kanim" data-act="kplay-stroke" role="button" aria-label="필순 다시 보기"><div class="anim-hint">여기를 눌러도<br>한 획씩 차례로 나타나요</div></div></div>'
+    +     '</div>'
     +     stripHtml(ch)
     +   '</div>'
     +   '<div class="ksec"><div class="lab"><span class="no">4</span>오늘의 미션·놀이<span class="ptype">'+esc(p.type)+'</span></div>'
@@ -532,26 +580,68 @@ function renderKids(){
   twkScan(view);
   setTabs('kids');
 
-  var cv = document.getElementById('kcanvas'); if(cv) mountCanvas(cv, ch, '#3B2E25', 'k:'+ch);
+  var cv = document.getElementById('kcanvas'); if(cv) mountCanvas(cv, ch, '#3B2E25', 'k:'+ch, playKidsStroke, 'kids');
   var ta = document.getElementById('kdiary');
   if(ta) ta.addEventListener('input', function(){ S.kdiary[ch] = ta.value; set('hjvol2_kids_diary', S.kdiary); });
 }
 
-function animPlay(box, ch){
-  var d = K[ch]; if(!d || !box) return;
-  box.innerHTML = animSvg(ch);
-  var ps = box.querySelectorAll('path');
-  for(var i=0;i<ps.length;i++){ ps[i].style.opacity = 0; ps[i].style.fill = (i%2? '#6A5A4C' : '#6A5A4C'); }
-  var idx = 0;
+function animPlay(box, ch, fade){
+  if(!box) return;
   if(box._t) clearInterval(box._t);
+  if(box._f) clearTimeout(box._f);
+  box._t = null; box._f = null;
+  box.innerHTML = animSvg(ch);
+  box.classList.add('on');
+  var host = box.parentNode;
+  if(fade && host) host.classList.add('stroking');
+  function finish(wait){
+    if(box._t){ clearInterval(box._t); box._t = null; }
+    if(!fade) return;   // 오른쪽 재생 칸은 완성된 글씨를 그대로 보여 준다
+    box._f = setTimeout(function(){
+      box.classList.remove('on');
+      if(host) host.classList.remove('stroking');
+      box._f = setTimeout(function(){
+        if(!box.classList.contains('on')) box.innerHTML = '';
+      }, 420);
+    }, wait || 950);
+  }
+  var d = K[ch], ps = box.querySelectorAll('path');
+  if(!d || !ps.length){   // 필순 데이터가 없는 글자(제6권 4자) → 부품 순서 카드
+    finish(2600);
+    return;
+  }
+  for(var i=0;i<ps.length;i++){ ps[i].style.opacity = 0; ps[i].style.fill = '#6A5A4C'; }
+  var idx = 0;
   function tick(){
     if(idx>0){ ps[idx-1].style.fill = '#6A5A4C'; }
-    if(idx>=ps.length){ clearInterval(box._t); box._t=null; return; }
+    if(idx>=ps.length){ finish(); return; }
     ps[idx].style.opacity = 1; ps[idx].style.fill = '#C2502C';
     idx++;
   }
   tick();
   box._t = setInterval(tick, 480);
+}
+function revealHost(box){
+  if(!box || !box.parentNode) return;
+  var host = box.parentNode;
+  var r = host.getBoundingClientRect();
+  if(r.top < 60 || r.bottom > (window.innerHeight || 800) - 8){
+    try { host.scrollIntoView({behavior:'smooth', block:'center'}); } catch(e){ try { host.scrollIntoView(); } catch(_){} }
+  }
+}
+function playKidsStroke(){
+  var ch = KIDS[Math.min(20, Math.max(1, S.kd|0)) - 1];
+  var obox = view.querySelector('.trace-box .stroke-ov');
+  var rbox = document.getElementById('kanim');
+  var has = !!K[ch];
+  if(obox && has) animPlay(obox, ch, true);
+  if(rbox) animPlay(rbox, ch, false);
+  if(obox && has) revealHost(obox);
+}
+function playAdultStroke(ch){
+  var obox = view.querySelector('.atrace .box[data-ch="' + ch + '"] .stroke-ov');
+  if(obox) animPlay(obox, ch, true);
+  revealHost(obox);
 }
 
 function saveKPlay(ch){ set('hjvol2_kids_play', S.kplay); }
@@ -570,15 +660,14 @@ function renderAdult(){
     var words = a.words.map(function(w){ return '<div class="aword"><span class="w">'+esc(w[0])+'</span><span class="r">'+esc(w[1])+'</span><span class="d">'+esc(w[2])+'</span></div>'; }).join('');
     var open = S.acmp[ch] ? ' open' : '';
     return '<div class="achar">'
-      + '<div class="top"><div class="aglyph"><div class="box"><span class="hj">'+ch+'</span></div><div class="meta">'+esc(c.hun)+' · 총 '+c.strokes+'획 · <span class="hj">'+esc(c.kind)+'</span></div></div>'
+      + '<div class="top"><div class="aglyph"><button type="button" class="box" data-act="atrace-anim" data-ch="'+ch+'" aria-label="'+ch+' 필순 보기"><span class="hj">'+ch+'</span></button><div class="meta">'+esc(c.hun)+' · 총 '+c.strokes+'획 · <span class="hj">'+esc(c.kind)+'</span></div><div class="ahan">글씨를 눌러도<br>필순이 나와요</div></div>'
       + '<div class="apic"><img src="'+c.illumA+'" alt="'+esc(c.hun)+' 먹빛 수채화"><div class="cap">그림</div></div>'
       + '<div class="aorigin"><div class="lab">① 문자학으로 읽기</div><p>'+hj(a.origin)+'</p></div></div>'
-      + '<div class="ablock"><div class="alab">② 한자어의 확장</div><div class="awords">'+words+'</div></div>'
-      + '<div class="ablock"><div class="alab">④ 혼동 한자 비교</div><button class="acmp'+open+'" data-act="acmp" data-ch="'+ch+'"><span class="lab">비슷한 글자</span> <span class="hint">눌러서 구별점 보기</span><div class="pair">'+cm.a+' ↔ '+cm.b+' <small>'+esc(cm.bRead)+'</small></div><div class="note">'+hj(cm.note)+'</div></button></div>'
-      + '<div class="ablock atrace"><div class="alab">따라 쓰기 · 은궁서 흐린 글씨</div>'
-      +   '<div class="box"><span class="guide">'+ch+'</span><canvas class="atrace-cv" data-ch="'+ch+'"></canvas></div>'
-      +   '<div class="atools"><button class="abtn" data-act="atrace-anim" data-ch="'+ch+'">▶ 필순 보기</button><button class="abtn" data-act="atrace-clear" data-ch="'+ch+'">쓴 것 지우기</button></div>'
-      +   '<div class="ablock" id="anim-'+ch+'"></div>'
+      + '<div class="asec"><div class="alab">② 한자어의 확장</div><div class="awords">'+words+'</div></div>'
+      + '<div class="asec"><div class="alab">④ 혼동 한자 비교</div><button class="acmp'+open+'" data-act="acmp" data-ch="'+ch+'"><span class="lab">비슷한 글자</span> <span class="hint">눌러서 구별점 보기</span><div class="pair">'+cm.a+' ↔ '+cm.b+' <small>'+esc(cm.bRead)+'</small></div><div class="note">'+hj(cm.note)+'</div></button></div>'
+      + '<div class="atrace"><div class="alab">따라 쓰기 · 은궁서 흐린 글씨</div>'
+      +   '<div class="box" data-ch="'+ch+'"><span class="guide">'+ch+'</span><canvas class="atrace-cv" data-ch="'+ch+'"></canvas><div class="stroke-ov" aria-hidden="true"></div></div>'
+      +   '<div class="atools"><button class="abtn wide" data-act="atrace-clear" data-ch="'+ch+'">쓴 것 지우기</button><button class="abtn primary wide" data-act="atrace-anim" data-ch="'+ch+'">▶ 필순 보기</button></div>'
       + '</div>'
       + '</div>';
   }
@@ -602,7 +691,7 @@ function renderAdult(){
   setTabs('adult');
 
   var cvs = view.querySelectorAll('.atrace-cv');
-  for(var i=0;i<cvs.length;i++){ var ach = cvs[i].getAttribute('data-ch'); mountCanvas(cvs[i], ach, '#2B2520', 'a:'+day+':'+ach); }
+  for(var i=0;i<cvs.length;i++){ var ach = cvs[i].getAttribute('data-ch'); mountCanvas(cvs[i], ach, '#2B2520', 'a:'+day+':'+ach, (function(cc){ return function(){ playAdultStroke(cc); }; })(ach), 'adult'); }
   var ta = document.getElementById('acopyta');
   if(ta) ta.addEventListener('input', function(){ S.acopy[day] = ta.value; set('hjvol2_adult_copy', S.acopy); });
   var nt = document.getElementById('anoteta');
@@ -658,8 +747,8 @@ document.addEventListener('click', function(e){
   if(act === 'astamp'){ var d = AD[Math.min(20,Math.max(1,ad))-1]; var on = S.stamps[d.chars[0]] && S.stamps[d.chars[1]]; for(var i=0;i<2;i++){ if(on) delete S.stamps[d.chars[i]]; else S.stamps[d.chars[i]] = 1; } save(); renderAdult(); return; }
   if(act === 'stamp-toggle'){ var c2 = t.getAttribute('data-ch'); if(S.stamps[c2]) delete S.stamps[c2]; else S.stamps[c2] = 1; save(); renderStamp(); return; }
   if(act === 'kclear'){ var cv = document.getElementById('kcanvas'); if(cv && cv._clear) cv._clear(); return; }
-  if(act === 'kplay-stroke'){ animPlay(document.getElementById('kanim'), ch); return; }
-  if(act === 'atrace-anim'){ var c3 = t.getAttribute('data-ch'); animPlay(document.getElementById('anim-'+c3), c3); return; }
+  if(act === 'kplay-stroke'){ playKidsStroke(); return; }
+  if(act === 'atrace-anim'){ var c3 = t.getAttribute('data-ch'); playAdultStroke(c3); return; }
   if(act === 'atrace-clear'){ var c4 = t.getAttribute('data-ch'); var cvs = view.querySelectorAll('.atrace-cv'); for(var j=0;j<cvs.length;j++){ if(cvs[j].getAttribute('data-ch')===c4 && cvs[j]._clear) cvs[j]._clear(); } return; }
 
   if(act === 'kobs'){ var p = CH[ch].k.play; var st = S.kplay[ch] || {}; var sel = st.sel || []; var i2 = parseInt(t.getAttribute('data-i'),10); sel[i2] = !sel[i2]; st.type = p.type; st.sel = sel; S.kplay[ch] = st; saveKPlay(ch); renderKids(); return; }
