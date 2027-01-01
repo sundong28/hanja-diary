@@ -87,7 +87,8 @@ body.mode-adult .dpill.on.done::after { color:#E9DFC8; }
 .ksec { margin-top:14px; }
 .ksec .lab { display:flex; align-items:center; gap:7px; font-family:serif; font-weight:800; color:#7C3E20; font-size:15px; margin-bottom:8px; }
 .ksec .lab .no { width:22px; height:22px; border-radius:50%; background:#E2603C; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-family:serif; flex:none; }
-.ksec .lab small { font-family:sans-serif; font-weight:700; color:#A08060; font-size:11.5px; }
+.ksec .lab small { font-family:sans-serif; font-weight:700; color:#A08060; font-size:11.5px; min-width:0; }
+.ksec .lab .labt { flex:none; white-space:nowrap; }
 .kbigrow { display:flex; align-items:center; gap:12px; }
 .kbig { flex:none; width:104px; height:104px; border-radius:20px; background:#FFF3D9; border:2px solid #F2C98C; display:flex; align-items:center; justify-content:center; }
 .kbig .hj { font-size:74px; line-height:1; color:#2E2119; }
@@ -152,6 +153,7 @@ svg .sp { fill:#6A5A4C; } svg .sn { fill:#C2502C; }
 .oxbtn.no { background:#fff; border-color:#E07070; color:#D05050; }
 .feedback { margin-top:8px; font-size:12.5px; font-weight:800; color:#3F7A4C; }
 .feedback.bad { color:#B44A3A; }
+.feedback.soft { color:#A8621F; }
 .kdiary textarea, .anote textarea { width:100%; min-height:86px; border:1.5px solid #F0C9A0; border-radius:14px; padding:10px; font-size:14px; line-height:1.6; resize:vertical; background:#FFFDF8; color:#3B2E25; }
 .stampbtn { margin-top:12px; width:100%; border-radius:16px; padding:12px; font-weight:800; font-size:15px; border:2px dashed #E2A47E; background:#FFF3E2; color:#B8481F; }
 .stampbtn.on { background:#E2603C; border-style:solid; border-color:#E2603C; color:#fff; }
@@ -699,13 +701,16 @@ function renderKids(){
   var p = k.play, playHtml = '';
   if(p.type === '그림 관찰'){
     var sel = play.sel || [];
-    playHtml = '<div class="chips">' + p.items.map(function(it,i){ return '<button class="chip'+(sel[i]?' on':'')+'" data-act="kobs" data-i="'+i+'"><span class="cy">✓</span>'+esc(it)+'</button>'; }).join('') + '</div>';
+    var obsAll = p.items.length > 0 && p.items.every(function(_,i){ return !!sel[i]; });
+    playHtml = '<div class="chips">' + p.items.map(function(it,i){ return '<button class="chip'+(sel[i]?' on':'')+'" data-act="kobs" data-i="'+i+'"><span class="cy">✓</span>'+esc(it)+'</button>'; }).join('') + '</div>'
+      + '<div class="feedback" id="kfb">' + (obsAll ? '잘 찾았어요! 참 잘했어요.' : '') + '</div>';
   } else if(p.type === '낱말 짝짓기'){
     var order = p.pairs.length===3 ? [1,2,0] : [0];
     var matched = play.matched || [], selW = (play.selW===undefined? null : play.selW);
     var left = p.pairs.map(function(w,i){ return '<button class="pitem'+(matched[i]?' matched':'')+(selW===i?' sel':'')+'" data-act="kmw" data-i="'+i+'"><span class="hj">'+esc(w[0])+'</span>'+esc(w[1])+'</button>'; }).join('');
     var right = order.map(function(pi,j){ return '<button class="pitem'+(matched[pi]?' matched':'')+'" data-act="kmm" data-pi="'+pi+'">'+esc(p.pairs[pi][2])+'</button>'; }).join('');
-    playHtml = '<div class="pairs"><div class="pcol">'+left+'</div><div class="pcol">'+right+'</div></div><div class="feedback" id="kfb"></div>';
+    var pairAll = p.pairs.length > 0 && p.pairs.every(function(_,i){ return !!matched[i]; });
+    playHtml = '<div class="pairs"><div class="pcol">'+left+'</div><div class="pcol">'+right+'</div></div><div class="feedback" id="kfb">' + (pairAll ? '짝을 모두 맞혔어요! 참 잘했어요.' : '') + '</div>';
   } else if(p.type === '숨은 글자'){
     var tsel = play.tsel || [], chk = !!play.checked;
     playHtml = '<div class="tiles">' + p.tiles.map(function(t,i){
@@ -713,15 +718,19 @@ function renderKids(){
       if(chk){ var ok = p.answer.indexOf(i) >= 0; cls = 'tile ' + ((tsel[i] && ok) ? 'ok' : ((tsel[i]||ok) ? 'no' : '')); }
       return '<button class="'+cls+'" data-act="ktile" data-i="'+i+'"><span class="hj">'+esc(t)+'</span><small>'+(esc(window.TILE_READ && window.TILE_READ[t] || ''))+'</small></button>';
     }).join('') + '</div>'
-      + '<div style="margin-top:9px"><button class="tbtn primary" data-act="kcheck">확인</button></div><div class="feedback" id="kfb">'+(chk ? ('정답: '+esc(p.answerNote)) : '')+'</div>';
+      + '<div style="margin-top:9px"><button class="tbtn primary" data-act="kcheck">확인</button></div><div class="feedback" id="kfb">'+(chk ? ((tsel.filter(Boolean).length === p.answer.length && p.answer.every(function(i){ return !!tsel[i]; })) ? '정답이에요! 참 잘했어요.' : ('정답: '+esc(p.answerNote))) : '')+'</div>';
   } else if(p.type === 'OX 퀴즈'){
     var ans = play.ans || [null,null];
+    var oxAll = p.ox.length > 0 && p.ox.every(function(o,i){ return ans[i] === (o[1] ? 'O' : 'X'); });
+    var oxWrong = p.ox.some(function(o,i){ return !!ans[i] && ans[i] !== (o[1] ? 'O' : 'X'); });
     playHtml = p.ox.map(function(o,i){
       return '<div class="oxrow"><div class="q">'+hj(o[0])+'</div><button class="oxbtn'+(ans[i]==='O'?' sel':'')+'" data-act="kox" data-i="'+i+'" data-v="O">○</button><button class="oxbtn'+(ans[i]==='X'?' sel':'')+'" data-act="kox" data-i="'+i+'" data-v="X">×</button></div>';
-    }).join('') + '<div class="feedback" id="kfb"></div>';
+    }).join('') + '<div class="feedback' + (oxAll ? '' : (oxWrong ? ' soft' : '')) + '" id="kfb">' + (oxAll ? '모두 맞았어요! 참 잘했어요.' : (oxWrong ? '아쉬워요! 다시 생각해 볼까요?' : '')) + '</div>';
   } else { // 간단 찾기
     var chk2 = play.checks || [];
-    playHtml = p.checks.map(function(it,i){ return '<div class="oxrow"><button class="chip'+(chk2[i]?' on':'')+'" data-act="kfind" data-i="'+i+'"><span class="cy">✓</span>'+esc(it)+'</button></div>'; }).join('');
+    var findAll = p.checks.length > 0 && p.checks.every(function(_,i){ return !!chk2[i]; });
+    playHtml = p.checks.map(function(it,i){ return '<div class="oxrow"><button class="chip'+(chk2[i]?' on':'')+'" data-act="kfind" data-i="'+i+'"><span class="cy">✓</span>'+esc(it)+'</button></div>'; }).join('')
+      + '<div class="feedback" id="kfb">' + (findAll ? '잘 찾았어요! 참 잘했어요.' : '') + '</div>';
   }
 
   view.innerHTML = '<div class="strip-wrap"><div class="strip">'+strip+'</div></div>'
@@ -743,7 +752,7 @@ function renderKids(){
     +   '</div>'
     +   '<div class="ksec"><div class="lab"><span class="no">4</span>오늘의 미션·놀이<span class="ptype">'+esc(p.type)+'</span></div>'
     +     '<div class="playbox"><div class="prompt">'+esc(p.prompt)+'</div>'+playHtml+'</div></div>'
-    +   '<div class="ksec kdiary"><div class="lab"><span class="no">5</span>나의 그림일기 <small>'+esc(k.diary)+'</small></div>'
+    +   '<div class="ksec kdiary"><div class="lab"><span class="no">5</span><span class="labt">나의 그림일기</span><small>'+esc(k.diary)+'</small></div>'
     +     '<textarea id="kdiary" placeholder="오늘의 그림일기 — 두어 줄이면 충분해요.">'+esc(S.kdiary[ch]||'')+'</textarea></div>'
     +   '<button class="stampbtn'+(S.stamps[ch]?' on':'')+'" data-act="kstamp">'+(S.stamps[ch] ? '★ 오늘의 도장을 찍었어요 ('+kidsStampCount()+'/20)' : '오늘의 도장 찍기 ('+kidsStampCount()+'/20)')+'</button>'
     +   '<div class="navrow"><button class="navbtn" data-act="kprev"'+(day<=1?' disabled':'')+'>← 어제</button><button class="navbtn next" data-act="knext"'+(day>=20?' disabled':'')+'>다음 날 →</button></div>'
@@ -943,7 +952,7 @@ document.addEventListener('click', function(e){
   }
   if(act === 'ktile'){ var st4 = S.kplay[ch] || {}; st4.type='숨은 글자'; st4.tsel = st4.tsel || []; var i4 = parseInt(t.getAttribute('data-i'),10); st4.tsel[i4] = !st4.tsel[i4]; st4.checked = false; S.kplay[ch] = st4; saveKPlay(ch); renderKids(); return; }
   if(act === 'kcheck'){ var st5 = S.kplay[ch] || {}; st5.type='숨은 글자'; st5.tsel = st5.tsel || []; st5.checked = true; S.kplay[ch] = st5; saveKPlay(ch); renderKids(); return; }
-  if(act === 'kox'){ var st6 = S.kplay[ch] || {}; st6.type='OX 퀴즈'; st6.ans = st6.ans || [null,null]; var i6 = parseInt(t.getAttribute('data-i'),10); st6.ans[i6] = t.getAttribute('data-v'); S.kplay[ch] = st6; saveKPlay(ch); renderKids(); var fb = document.getElementById('kfb'); var ox = CH[ch].k.play.ox; var ok = ox.every(function(o,k){ return st6.ans[k] === (o[1] ? 'O':'X'); }); if(fb){ fb.className = 'feedback' + (ok?'':' bad'); fb.textContent = ok ? '모두 맞았어요! 참 잘했어요.' : '한 번 더 생각해 볼까요?'; } return; }
+  if(act === 'kox'){ var st6 = S.kplay[ch] || {}; st6.type='OX 퀴즈'; st6.ans = st6.ans || [null,null]; var i6 = parseInt(t.getAttribute('data-i'),10); st6.ans[i6] = t.getAttribute('data-v'); S.kplay[ch] = st6; saveKPlay(ch); renderKids(); return; }
   if(act === 'kfind'){ var st7 = S.kplay[ch] || {}; st7.type='간단 찾기'; st7.checks = st7.checks || []; var i7 = parseInt(t.getAttribute('data-i'),10); st7.checks[i7] = !st7.checks[i7]; S.kplay[ch] = st7; saveKPlay(ch); renderKids(); return; }
   if(act === 'acmp'){ var c5 = t.getAttribute('data-ch'); S.acmp[c5] = !S.acmp[c5]; set('hjvol5_adult_compare', S.acmp); renderAdult(); return; }
   if(act === 'atoggle-copy'){ S.copyShow = !S.copyShow; set('hjvol5_copy_show', S.copyShow); var pgrid = document.getElementById('pilsegrid'); if(pgrid) pgrid.classList.toggle('hide', !S.copyShow); t.classList.toggle('on', S.copyShow); t.textContent = S.copyShow ? '테두리 숨기기' : '테두리 보기'; return; }
