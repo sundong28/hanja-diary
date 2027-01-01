@@ -1,4 +1,4 @@
-# 선동산인의 한자 그림일기 — 제1~7권 웹 전자책
+# 선동산인의 한자 그림일기 — 제1~8권 웹 전자책
 
 한자 3,000자 문해력 프로젝트 《선동산인의 한자 그림일기》의 웹 전자책입니다.
 아이들용(핵심 20자 · 하루 한 글자 · 20일)과 어른용(전체 40자 · 하루 두 글자 · 20일)이 한 권에 들어 있습니다.
@@ -14,6 +14,7 @@
 | 제5권 | 17~20주차 | 어문회 6급Ⅱ 35자 · 6급 5자 · 40자 (제부수 5자 · 평균 9획) | https://sundong28.github.io/hanja-diary/vol5/ |
 | 제6권 | 21~24주차 | 어문회 8급 2자 · 7급Ⅱ 4자 · 7급 4자 · 6급Ⅱ 10자 · 6급 20자 · 40자 (제부수 2자 · 평균 10획) | https://sundong28.github.io/hanja-diary/vol6/ |
 | 제7권 | 25~28주차 | 어문회 6급 40자 (제부수 0자 · 평균 10획) | https://sundong28.github.io/hanja-diary/vol7/ |
+| 제8권 | 29~32주차 | 어문회 8급 2자 · 7급 1자 · 6급Ⅱ 7자 · 6급 10자 · 5급Ⅱ 20자 · 40자 (제부수 6자 · 평균 11획) | https://sundong28.github.io/hanja-diary/vol8/ |
 
 - 목차(표지) 페이지: https://sundong28.github.io/hanja-diary/
 
@@ -35,10 +36,11 @@ vol4/index.html     제4권 전자책 (단일 파일)
 vol5/index.html     제5권 전자책 (단일 파일)
 vol6/index.html     제6권 전자책 (단일 파일)
 vol7/index.html     제7권 전자책 (단일 파일)
+vol8/index.html     제8권 전자책 (단일 파일)
 .nojekyll           GitHub Pages 가 그대로 올리도록 두는 빈 파일
 ```
 
-다음 권(제8권~)이 나오면 `vol8/index.html` 로 넣고 `index.html` 의 카드 목록에 한 장을 더하면 됩니다.
+다음 권(제9권~)이 나오면 `vol9/index.html` 로 넣고 `index.html` 의 카드 목록에 한 장을 더하면 됩니다.
 
 ## 배포
 
