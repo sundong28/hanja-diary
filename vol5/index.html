@@ -252,7 +252,7 @@ body.mode-stamp .stampsheet { border-color:#B5A486; border-radius:3px; backgroun
 .stampsheet .lg .t { color:#6E5B4B; padding-left:0; }
 /* 2026-12-31: 휴대폰은 넉넉한 5열(×8줄), 넓은 화면은 20칸 × 2줄. 칸마다 한자 + 음(일·인·십…) + 큰 도장 자리 */
 .sgrid { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:7px; }
-.scell { border:1px solid #A8957A; background:#FFFDF7; border-radius:6px; padding:9px 0 8px; text-align:center; position:relative; display:flex; flex-direction:column; align-items:center; }
+.scell { border:1px solid #A8957A; background:#FFFDF7; border-radius:6px; padding:9px 0 8px; text-align:center; position:relative; display:flex; flex-direction:column; align-items:center; cursor:default; -webkit-user-select:none; user-select:none; }
 .scell.k { border:1.5px dashed #E2603C; background:#FFF6E2; }
 .scell .g { display:block; font-family:"UnGung","HJKai",serif; font-size:31px; line-height:1.05; color:#2E2119; }
 .scell .r { display:block; margin-top:1px; font-family:serif; font-weight:800; font-size:14px; line-height:1.15; color:#2F4150; letter-spacing:.02em; }
@@ -263,6 +263,11 @@ body.mode-stamp .stampsheet { border-color:#B5A486; border-radius:3px; backgroun
 .scell.stamped .c { background:#B8432E; border:1.5px solid #B8432E; display:flex; align-items:center; justify-content:center; color:#FFF6E6; font-family:"UnGung","HJKai",serif; font-size:18px; }
 .scell.stamped { background:#FBEFE6; }
 .spcount { margin-top:10px; font-size:12.5px; font-weight:700; color:#6E5B4B; }
+.spcheer { margin-top:8px; border-radius:12px; padding:11px 12px; font-size:13.5px; font-weight:700; line-height:1.55; word-break:keep-all; }
+.spcheer.hanji { background:#FAF5ED; border:1.5px solid #E3D4BD; color:#7A5E42; }
+.spcheer.amber { background:#FDF5EC; border:1.5px solid #E8C9A2; color:#9B5B1A; }
+.spcheer.green { background:#F2F7F2; border:1.5px solid #B8D4B8; color:#2E6A3A; font-weight:800; }
+body.mode-stamp .spcheer { border-radius:3px; }
 @media (min-width:520px) {
   .sgrid { grid-template-columns:repeat(10, minmax(0,1fr)); gap:5px; }
   .scell { padding:6px 0 5px; } .scell .g { font-size:24px; } .scell .r { font-size:11.5px; margin-top:0; }
@@ -895,12 +900,42 @@ function renderStamp(){
     var isK = KIDS.indexOf(ch) >= 0; var st = !!S.stamps[ch];
     if(st){ total++; if(isK) kc++; else ac++; }
     var rd = CH[ch].reading || CH[ch].hun.split(' ').pop();
-    cells += '<button class="scell'+(isK?' k':'')+(st?' stamped':'')+'" data-act="stamp-toggle" data-ch="'+ch+'" data-reading="'+esc(rd)+'"><span class="g">'+ch+'</span><span class="r">'+esc(rd)+'</span><span class="c">'+(st?'仙':'')+'</span>'+(isK?'<span class="star">★</span>':'')+'</button>';
+    cells += '<div class="scell'+(isK?' k':'')+(st?' stamped':'')+'" data-reading="'+esc(rd)+'"><span class="g">'+ch+'</span><span class="r">'+esc(rd)+'</span><span class="c">'+(st?'仙':'')+'</span>'+(isK?'<span class="star">★</span>':'')+'</div>';
   });
+  var vn = (C.meta && C.meta.vol) ? C.meta.vol : '';
+  var dayline = {
+    0:'아직 찍은 도장이 없어요. 오늘 공부를 마치고 첫 도장을 찍어 보세요!',
+    1:'첫걸음을 떼셨네요! 시작이 반입니다.',
+    2:'이틀째 발걸음, 아주 좋은 출발이에요!',
+    3:'작심삼일을 넘기셨네요! 대단합니다.',
+    4:'나흘째 꾸준히! 손끝에 한자가 익기 시작해요.',
+    5:'벌써 5일째! 좋은 흐름을 타셨습니다.',
+    6:'6일째 이어가는 마음, 참 멋집니다.',
+    7:'일주일을 채우셨네요! 습관이 자라고 있어요.',
+    8:'여덟째 도장! 어제보다 오늘이 더 깊어집니다.',
+    9:'아홉째 도장! 곧 절반 고개를 넘어요.',
+    10:'절반을 마치셨네요! 남은 열흘도 함께해요.',
+    11:'후반전 시작! 여기까지 온 스스로를 칭찬해요.',
+    12:'열이틀째 차곡차곡! 실력이 조용히 쌓이고 있어요.',
+    13:'열사흘째! 글자가 전보다 친근하게 보이죠?',
+    14:'두 주를 채우셨네요! 꾸준함이 빛나는 날입니다.',
+    15:'15일째 꾸준히! 완주가 코앞입니다.',
+    16:'이제 네 날만 더! 마지막까지 편하게 가요.',
+    17:'열일곱째 도장! 한 권을 품는 기쁨이 다가와요.',
+    18:'열여덟째 도장! 정말 여기까지 잘 오셨습니다.',
+    19:'내일이면 완주! 하루만 더 힘내세요.'
+  };
+  var ccls, cheer;
+  if(total === 40){ ccls = 'green'; cheer = vn+' 40자 공부를 모두 마치신 걸 축하드립니다! 쌓아 온 시간이 참 값집니다.'; }
+  else if(kc === 20 || total === 20){ ccls = 'green'; cheer = vn+' 공부를 마치신 걸 축하드립니다! 다음 권에서 또 만나요.'; }
+  else if(total === 0){ ccls = 'hanji'; cheer = dayline[0]; }
+  else if(total <= 19){ ccls = 'amber'; cheer = dayline[total]; }
+  else { ccls = 'amber'; cheer = total+'자째 수고하셨습니다! 40자 완주까지 힘내세요.'; }
   view.innerHTML = '<section class="stampsheet"><h2>20일 완주 도장판 — 20칸 × 2줄 (40칸)</h2>'
     + '<div class="lg"><span class="k">★·점선 칸 = 아이 몫 20자</span><span class="a">실선 칸 = 어른 몫까지 40자 전체</span><span class="t">한자 아래 작은 글씨 = 음(읽는 소리) · “아이 ★ 글자에 도장 / 어른 40자 전체에 도장”</span></div>'
     + '<div class="sgrid">'+cells+'</div>'
-    + '<div class="spcount">아이 몫 ★ 도장 '+kc+' / 20 · 어른 몫 도장 '+ac+' / 20 · 전체 '+total+' / 40 — 칸을 누르면 도장이 찍히거나 지워집니다.</div>'
+    + '<div class="spcount">아이 몫 ★ 도장 '+kc+' / 20 · 어른 몫 도장 '+ac+' / 20 · 전체 '+total+' / 40 — 오늘 공부를 마치고 도장을 찍으면 이곳에 하나씩 차곡차곡 찍혀요.</div>'
+    + '<div class="spcheer '+ccls+'">'+esc(cheer)+'</div>'
     + '</section>';
   twkScan(view);
   setTabs('stamp');
@@ -934,7 +969,6 @@ document.addEventListener('click', function(e){
   if(act === 'anext'){ if(S.ad<20){ S.ad++; set('hjvol5_adult_day', S.ad); renderAdult(); window.scrollTo(0,0);} return; }
   if(act === 'kstamp'){ S.stamps[ch] = S.stamps[ch] ? 0 : 1; if(!S.stamps[ch]) delete S.stamps[ch]; save(); renderKids(); return; }
   if(act === 'astamp'){ var d = AD[Math.min(20,Math.max(1,ad))-1]; var on = S.stamps[d.chars[0]] && S.stamps[d.chars[1]]; for(var i=0;i<2;i++){ if(on) delete S.stamps[d.chars[i]]; else S.stamps[d.chars[i]] = 1; } save(); renderAdult(); return; }
-  if(act === 'stamp-toggle'){ var c2 = t.getAttribute('data-ch'); if(S.stamps[c2]) delete S.stamps[c2]; else S.stamps[c2] = 1; save(); renderStamp(); return; }
   if(act === 'kclear'){ var cv = document.getElementById('kcanvas'); if(cv && cv._clear) cv._clear(); return; }
   if(act === 'kplay-stroke'){ playKidsStroke(); return; }
   if(act === 'atrace-anim'){ var c3 = t.getAttribute('data-ch'); playAdultStroke(c3); return; }
