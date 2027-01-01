@@ -214,7 +214,20 @@ svg .sp { fill:#6A5A4C; } svg .sn { fill:#C2502C; }
 .acopy .tt { font-family:"UnGung","HJKai",serif; font-size:clamp(20px, 8.8vw, 38px); line-height:1.25; color:#CFC2A8; letter-spacing:.05em; word-break:break-all; }
 .acopy .tt.hide { visibility:hidden; }
 .acopy .subl { margin-top:6px; font-size:12px; color:#5A5045; font-weight:600; }
-.acopy textarea { margin-top:8px; width:100%; min-height:72px; border:1px solid #B5A486; background:rgba(252,249,240,.7); padding:9px; font-family:serif; font-size:15px; resize:vertical; color:#1F1B17; }
+/* ── 2027-01-02 ⑤ 오늘의 필사 문장 — 은궁서 속 빈 테두리(SVG) 위에 canvas로 따라 쓰기 ── */
+.acopy .pilse-wrap { position:relative; margin-top:8px; padding:10px 6px; border:1px solid #B5A486; background:rgba(253,250,242,.74); }
+.acopy .pilse-grid { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.acopy .prow { display:flex; justify-content:center; align-items:center; gap:6px; }
+.acopy .pcell { position:relative; flex:none; width:var(--pcell, 74px); height:var(--pcell, 74px); border:1px solid rgba(181,164,134,.9); background:rgba(255,253,247,.55); }
+.acopy .pcell::before, .acopy .pcell::after { content:""; position:absolute; pointer-events:none; }
+.acopy .pcell::before { left:50%; top:0; bottom:0; border-left:1px dashed rgba(214,198,170,.55); }
+.acopy .pcell::after { top:50%; left:0; right:0; border-top:1px dashed rgba(214,198,170,.55); }
+.acopy .pcell svg { position:absolute; inset:0; width:100%; height:100%; display:block; overflow:visible; transition:opacity .15s; }
+.acopy .pcell svg text { font-family:"UnGung","HJKai",serif; font-size:82px; fill:none; stroke:#C9B59A; stroke-linejoin:round; stroke-linecap:round; }
+.acopy .pilse-grid.hide .pcell svg { opacity:0; }
+.acopy .pilse-space { flex:none; height:1px; }
+.acopy .pilse-cv { position:absolute; inset:0; z-index:2; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; background:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.acopy .pilse-note { margin-top:6px; font-family:sans-serif; font-size:11px; font-weight:600; color:#6E6355; line-height:1.45; word-break:keep-all; }
 .aq textarea { margin-top:8px; width:100%; min-height:96px; border:1px solid #B5A486; background:rgba(252,249,240,.7); padding:9px; font-family:serif; font-size:15px; resize:vertical; color:#1F1B17; }
 .aq .q { margin-top:6px; font-size:15px; font-weight:700; color:#2F4150; line-height:1.5; }
 .astamp { margin-top:12px; width:100%; border:1.5px solid #2F4150; background:transparent; color:#2F4150; padding:11px; font-family:serif; font-weight:700; font-size:15px; letter-spacing:.04em; }
@@ -491,6 +504,152 @@ function mountCanvas(canvas, ch, color, key, onTap, lwMode){
   if (fit() || strokes.length) redrawAll(); else style();
 }
 
+/* ───────── ⑤ 필사 문장 테두리 따라 쓰기 (2027-01-02 시범) ─────────
+   은궁서 한국 정통자 그대로의 '속이 빈 테두리'를 SVG <text fill="none" stroke>로 깔고,
+   그 위 canvas에 손가락·펜으로 직접 따라 쓴다. 획은 mountCanvas와 같은 형식(0~1 좌표)으로
+   hjvol2_trace 의 'p:날짜'에 저장되어 다시 열어도 남는다. */
+function pilseRows(text, maxCols){
+  var words = String(text || '').trim().split(/\s+/), toks = [];
+  for(var i=0;i<words.length;i++){ if(i) toks.push(' '); var w = words[i]; for(var j=0;j<w.length;j++) toks.push(w.charAt(j)); }
+  var rows = [], cur = [], n = 0;
+  for(var k=0;k<toks.length;k++){
+    var tk = toks[k], u = (tk === ' ' ? 0.5 : 1);
+    if(tk === ' ' && n === 0) continue;
+    if(n + u > maxCols + 0.001 && n > 0){
+      while(cur.length && cur[cur.length-1] === ' ') cur.pop();
+      rows.push(cur); cur = []; n = 0;
+      if(tk === ' ') continue;
+    }
+    cur.push(tk); n += u;
+  }
+  while(cur.length && cur[cur.length-1] === ' ') cur.pop();
+  if(cur.length) rows.push(cur);
+  return rows;
+}
+function buildPilseGrid(text){
+  var wrap = document.getElementById('pilsewrap'), grid = document.getElementById('pilsegrid');
+  if(!wrap || !grid) return null;
+  var avail = Math.max(140, wrap.clientWidth - 14);      // 상자 좌우 여백 6px + 테두리 1px
+  var gap = 6;
+  var maxCols = Math.max(2, Math.min(10, Math.floor((avail + gap) / (66 + gap))));
+  // 줄 나눔: 낱말이 있으면 낱말을 쪼개지 않고 한 줄에 한 낱말씩(단어가 한 줄을 넘으면 그때만 나눔),
+  // 한 낱말뿐이면 줄 수를 먼저 정해(예: 6자 = 3+3) 줄마다 고르게 나눔 → 칸을 크게 유지한다.
+  var words = String(text || '').trim().split(/\s+/);
+  var cols = maxCols;
+  if(words.length > 1){
+    var mx = 0, units = 0;
+    for(var wi=0;wi<words.length;wi++){ if(words[wi].length > mx) mx = words[wi].length; units += words[wi].length; }
+    units += (words.length - 1) * 0.5;
+    cols = Math.min(maxCols, mx);
+    if(units <= maxCols) cols = units;                 // 넓은 화면: 한 낱말에 들어가면 한 줄로
+  } else {
+    var n1 = words[0] ? words[0].length : 0;
+    var nRow = Math.max(1, Math.ceil(n1 / maxCols));
+    cols = Math.max(1, Math.min(maxCols, Math.ceil(n1 / nRow)));
+  }
+  var rows = pilseRows(text, cols);
+  if(!rows.length) return null;
+  var cell = 90;
+  for(var r=0;r<rows.length;r++){
+    var chars = 0, sp = 0, items = 0;
+    for(var c=0;c<rows[r].length;c++){ if(rows[r][c] === ' ') sp++; else chars++; items++; }
+    var cw = Math.floor((avail - gap * (items - 1)) / (chars + sp * 0.5));
+    if(cw < cell) cell = cw;
+  }
+  cell = Math.max(44, Math.min(90, cell));
+  var sw = (1.6 * 100 / cell).toFixed(2);                // 화면에서 약 1.6px 굵기의 외곽선
+  var spaceW = Math.round(cell * 0.5);
+  var html = '';
+  for(var a=0;a<rows.length;a++){
+    html += '<div class="prow">';
+    for(var b=0;b<rows[a].length;b++){
+      var t = rows[a][b];
+      if(t === ' ') html += '<span class="pilse-space" style="width:' + spaceW + 'px"></span>';
+      else html += '<div class="pcell"><svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="50" text-anchor="middle" dominant-baseline="central" stroke-width="' + sw + '">' + esc(t) + '</text></svg></div>';
+    }
+    html += '</div>';
+  }
+  grid.innerHTML = html;
+  grid.style.setProperty('--pcell', cell + 'px');
+  return {cell: cell};
+}
+function mountPilse(canvas, day, cell){
+  var key = 'p:' + day, ctx = canvas.getContext('2d');
+  var dpr = window.devicePixelRatio || 1;
+  if(!S.trace || typeof S.trace !== 'object') S.trace = {};
+  var strokes = Array.isArray(S.trace[key]) ? S.trace[key].map(function(s){ return s.slice(); }) : [];
+  var cur = null, drawing = false, last = null, box = {w: 1, h: 1};
+  canvas._cell = cell;
+  function lineWidth(){ return Math.max(3.2, Math.min(6.5, (canvas._cell || cell || 70) * 0.065)); }
+  function penStyle(){ ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#23201C'; ctx.fillStyle = '#23201C'; }
+  function fit(){
+    var w = Math.max(1, Math.round(box.w * dpr)), h = Math.max(1, Math.round(box.h * dpr));
+    if(canvas.width === w && canvas.height === h) return false;
+    canvas.width = w; canvas.height = h;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return true;
+  }
+  function measure(){ var r = canvas.getBoundingClientRect(); box.w = Math.max(1, r.width); box.h = Math.max(1, r.height); return r; }
+  function drawStroke(st){
+    if(!st || st.length < 2) return;
+    ctx.lineWidth = lineWidth();
+    if(st.length === 2){ ctx.beginPath(); ctx.arc(st[0] * box.w, st[1] * box.h, lineWidth() / 2, 0, Math.PI * 2); ctx.fill(); return; }
+    ctx.beginPath(); ctx.moveTo(st[0] * box.w, st[1] * box.h);
+    for(var i = 2; i < st.length; i += 2) ctx.lineTo(st[i] * box.w, st[i + 1] * box.h);
+    ctx.stroke();
+  }
+  function redrawAll(){ ctx.clearRect(0, 0, box.w, box.h); penStyle(); for(var i = 0; i < strokes.length; i++) drawStroke(strokes[i]); }
+  function save(){ S.trace[key] = strokes; set('hjvol2_trace', S.trace); }
+  function pos(e){ var r = measure(); return {x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height}; }
+  function begin(e){
+    e.preventDefault();
+    measure();
+    if(fit()) redrawAll();
+    penStyle();
+    drawing = true;
+    last = pos(e);
+    cur = [Math.round(last.x / last.w * 10000) / 10000, Math.round(last.y / last.h * 10000) / 10000];
+    try { canvas.setPointerCapture(e.pointerId); } catch(_) {}
+  }
+  function move(e){
+    if(!drawing) return;
+    if(e.pointerType === 'mouse' && e.buttons === 0){ end(); return; }
+    var p = pos(e);
+    ctx.lineWidth = lineWidth();
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p;
+    cur.push(Math.round(p.x / p.w * 10000) / 10000, Math.round(p.y / p.h * 10000) / 10000);
+  }
+  function end(){
+    if(!drawing) return;
+    drawing = false;
+    if(cur && cur.length >= 4){ strokes.push(cur); cur = null; save(); }
+    else { cur = null; }
+  }
+  canvas.addEventListener('pointerdown', begin);
+  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('pointerleave', end);
+  canvas._clear = function(){ strokes.length = 0; cur = null; drawing = false; ctx.clearRect(0, 0, box.w, box.h); delete S.trace[key]; set('hjvol2_trace', S.trace); };
+  canvas._refit = function(){ measure(); fit(); redrawAll(); };
+  measure();
+  if(fit() || strokes.length) redrawAll(); else penStyle();
+}
+function relayoutPilse(){
+  var wrap = document.getElementById('pilsewrap'), cv = document.getElementById('pilsecv');
+  if(!wrap || !cv) return;
+  var res = buildPilseGrid(wrap.getAttribute('data-text') || '');
+  if(res) cv._cell = res.cell;
+  if(cv._refit) cv._refit();
+}
+window.addEventListener('resize', function(){
+  if(!document.getElementById('pilsecv')) return;
+  clearTimeout(window._pilseT);
+  window._pilseT = setTimeout(relayoutPilse, 120);
+});
+
+
 /* ───────── views ───────── */
 function renderHome(){
   document.getElementById('brand').textContent = '선동산인의 한자 그림일기 · 제2권';
@@ -693,11 +852,11 @@ function renderAdult(){
     +   '<div class="ahead"><div><div class="day">DAY <b>'+(day<10?'0':'')+day+'</b> / 20</div><div class="t">글자의 뿌리</div></div><span class="hj big">'+d.chars[0]+' · '+d.chars[1]+'</span><span class="theme">'+esc(d.theme)+'</span><span class="adultpill">어른 · 제2부</span></div>'
     +   '<div class="aclassic"><div class="lab">③ 고전과 성어</div><div class="txt">'+cl.text+'<em>'+esc(cl.read)+'</em></div><div class="orig">“'+cl.original+'”</div><div class="src"><b>'+esc(cl.source)+'</b> · '+esc(cl.gloss)+'</div></div>'
     +   charBlock(d.chars[0]) + charBlock(d.chars[1])
-    +   '<div class="acopy"><div class="alab">⑤ 선동산인 한 줄 흐린 글씨 · 필사</div>'
-    +     '<div class="tline"><div class="tt'+(S.copyShow?'':' hide')+'" id="acopytrace">'+cp.text+'</div></div>'
+    +   '<div class="acopy"><div class="alab">⑤ 오늘의 필사 문장 · 은궁서 테두리 따라쓰기</div>'
+    +     '<div class="pilse-wrap" id="pilsewrap" data-text="'+esc(cp.text)+'"><div class="pilse-grid'+(S.copyShow?'':' hide')+'" id="pilsegrid"></div><canvas class="pilse-cv" id="pilsecv" aria-label="필사 문장 테두리 따라 쓰기"></canvas></div>'
+    +     '<div class="pilse-note">속이 빈 테두리 안을 손가락이나 펜으로 따라 써 보세요. 쓴 글씨는 이 기기에만 저장됩니다.</div>'
     +     '<div class="subl">'+esc(cp.read)+' — '+hj(cp.gloss)+'</div>'
-    +     '<div class="atools"><button class="abtn'+(S.copyShow?' on':'')+'" data-act="atoggle-copy">흐린 글씨 '+(S.copyShow?'보기':'숨기기')+'</button></div>'
-    +     '<textarea id="acopyta" placeholder="흐린 글씨를 보고 한 번 써 보세요.">'+esc(S.acopy[day]||'')+'</textarea></div>'
+    +     '<div class="atools"><button class="abtn'+(S.copyShow?' on':'')+'" data-act="atoggle-copy">'+(S.copyShow?'테두리 숨기기':'테두리 보기')+'</button><button class="abtn" data-act="acopy-clear">쓴 것 지우기</button></div></div>'
     +   '<div class="aq"><div class="alab">⑥ 오늘의 사유</div><div class="q">'+esc(d.question)+'</div>'
     +     '<textarea id="anoteta" placeholder="오늘의 생각을 한두 줄 적어 보세요.">'+esc(S.anote[day]||'')+'</textarea></div>'
     +   '<button class="astamp'+(S.stamps[d.chars[0]]&&S.stamps[d.chars[1]]?' on':'')+'" data-act="astamp">'+(S.stamps[d.chars[0]]&&S.stamps[d.chars[1]] ? '오늘의 두 글자에 도장을 찍었습니다' : '오늘의 도장 찍기 — '+d.chars[0]+' · '+d.chars[1])+'</button>'
@@ -708,8 +867,9 @@ function renderAdult(){
 
   var cvs = view.querySelectorAll('.atrace-cv');
   for(var i=0;i<cvs.length;i++){ var ach = cvs[i].getAttribute('data-ch'); mountCanvas(cvs[i], ach, '#2B2520', 'a:'+day+':'+ach, (function(cc){ return function(){ playAdultStroke(cc); }; })(ach), 'adult'); }
-  var ta = document.getElementById('acopyta');
-  if(ta) ta.addEventListener('input', function(){ S.acopy[day] = ta.value; set('hjvol2_adult_copy', S.acopy); });
+  var pg = buildPilseGrid(cp.text);
+  var pcv = document.getElementById('pilsecv');
+  if(pg && pcv) mountPilse(pcv, day, pg.cell);
   var nt = document.getElementById('anoteta');
   if(nt) nt.addEventListener('input', function(){ S.anote[day] = nt.value; set('hjvol2_adult_note', S.anote); });
 }
@@ -782,7 +942,8 @@ document.addEventListener('click', function(e){
   if(act === 'kox'){ var st6 = S.kplay[ch] || {}; st6.type='OX 퀴즈'; st6.ans = st6.ans || [null,null]; var i6 = parseInt(t.getAttribute('data-i'),10); st6.ans[i6] = t.getAttribute('data-v'); S.kplay[ch] = st6; saveKPlay(ch); renderKids(); var fb = document.getElementById('kfb'); var ox = CH[ch].k.play.ox; var ok = ox.every(function(o,k){ return st6.ans[k] === (o[1] ? 'O':'X'); }); if(fb){ fb.className = 'feedback' + (ok?'':' bad'); fb.textContent = ok ? '모두 맞았어요! 참 잘했어요.' : '한 번 더 생각해 볼까요?'; } return; }
   if(act === 'kfind'){ var st7 = S.kplay[ch] || {}; st7.type='간단 찾기'; st7.checks = st7.checks || []; var i7 = parseInt(t.getAttribute('data-i'),10); st7.checks[i7] = !st7.checks[i7]; S.kplay[ch] = st7; saveKPlay(ch); renderKids(); return; }
   if(act === 'acmp'){ var c5 = t.getAttribute('data-ch'); S.acmp[c5] = !S.acmp[c5]; set('hjvol2_adult_compare', S.acmp); renderAdult(); return; }
-  if(act === 'atoggle-copy'){ S.copyShow = !S.copyShow; set('hjvol2_copy_show', S.copyShow); renderAdult(); return; }
+  if(act === 'atoggle-copy'){ S.copyShow = !S.copyShow; set('hjvol2_copy_show', S.copyShow); var pgrid = document.getElementById('pilsegrid'); if(pgrid) pgrid.classList.toggle('hide', !S.copyShow); t.classList.toggle('on', S.copyShow); t.textContent = S.copyShow ? '테두리 숨기기' : '테두리 보기'; return; }
+  if(act === 'acopy-clear'){ var pcv2 = document.getElementById('pilsecv'); if(pcv2 && pcv2._clear) pcv2._clear(); return; }
 });
 render();
 })();
