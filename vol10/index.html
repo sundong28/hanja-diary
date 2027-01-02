@@ -197,6 +197,10 @@ svg .sp { fill:#6A5A4C; } svg .sn { fill:#C2502C; }
 .aglyph .box { width:86px; height:86px; border:1.5px solid #B5A486; background:#FBF7EC; display:flex; align-items:center; justify-content:center; }
 .aglyph .box .hj { font-size:58px; line-height:1; color:#1F1B17; }
 .aglyph .meta { margin-top:4px; font-size:10.5px; font-weight:700; color:#5A5045; line-height:1.3; }
+/* 2027-01-02: 글자 아래 메타 두 줄 정리 — 육서 용어(會意·象形·形聲·指事)가 중간에서 끊기지 않게 */
+.aglyph .meta .mh { display:block; font-size:10.4px; line-height:1.28; white-space:nowrap; }
+.aglyph .meta .mk { display:block; margin-top:1px; font-size:9.2px; line-height:1.3; letter-spacing:-0.02em; word-break:keep-all; overflow-wrap:normal; }
+.aglyph .meta .mk .kterm { word-break:keep-all; overflow-wrap:normal; }
 .apic { flex:none; width:86px; }
 .apic img { display:block; width:86px; height:86px; object-fit:cover; border:1.5px solid #B5A486; }
 .apic .cap { margin-top:4px; text-align:center; font-family:sans-serif; font-size:9.5px; color:#6E6355; font-weight:600; }
@@ -321,7 +325,6 @@ body.mode-stamp .spcheer { border-radius:3px; }
 button.box, button.kbig { padding:0; font:inherit; color:inherit; }
 button.box { cursor:pointer; }
 .aglyph button.box { display:flex; align-items:center; justify-content:center; }
-.aglyph .ahan { margin-top:3px; font-family:sans-serif; font-size:9px; font-weight:700; color:#8E3B2E; line-height:1.35; word-break:keep-all; }
 /* 아이들용: 왼쪽 = 따라 쓰기 칸 + 그 아래 '쓴 것 지우기' / 오른쪽 = '▶ 필순 따라가기' + 큰 필순 재생 칸 */
 .trace-wrap { align-items:stretch; }
 .trace-col { flex:none; width:150px; display:flex; flex-direction:column; gap:8px; }
@@ -869,7 +872,7 @@ function renderAdult(){
     var words = a.words.map(function(w){ return '<div class="aword"><span class="w">'+esc(w[0])+'</span><span class="r">'+esc(w[1])+'</span><span class="d">'+esc(w[2])+'</span></div>'; }).join('');
     var open = S.acmp[ch] ? ' open' : '';
     return '<div class="achar">'
-      + '<div class="top"><div class="aglyph"><button type="button" class="box" data-act="atrace-anim" data-ch="'+ch+'" aria-label="'+ch+' 필순 보기"><span class="hj">'+hjRun(ch)+'</span></button><div class="meta">'+esc(c.hun)+' · 총 '+c.strokes+'획 · <span class="hj">'+esc(c.kind)+'</span></div><div class="ahan">글씨를 눌러도<br>필순이 나와요</div></div>'
+      + '<div class="top"><div class="aglyph"><button type="button" class="box" data-act="atrace-anim" data-ch="'+ch+'" aria-label="'+ch+' 필순 보기"><span class="hj">'+hjRun(ch)+'</span></button><div class="meta"><span class="mh">'+esc(c.hun)+'</span><span class="mk">총 '+c.strokes+'획 · <span class="hj kterm">'+esc(c.kind)+'</span></span></div></div>'
       + '<div class="apic"><img src="'+c.illumA+'" alt="'+esc(c.hun)+' 먹빛 수채화"><div class="cap">수채화 그림</div></div>'
       + '<div class="aorigin"><div class="lab">① 한자 풀이</div><p>'+hj(a.origin)+'</p></div></div>'
       + '<div class="asec"><div class="alab">② 쓰이는 낱말</div><div class="awords">'+words+'</div></div>'
