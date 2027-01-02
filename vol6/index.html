@@ -242,11 +242,15 @@ svg .sp { fill:#6A5A4C; } svg .sn { fill:#C2502C; }
 .acopy .pcell svg { position:absolute; inset:0; width:100%; height:100%; display:block; overflow:visible; transition:opacity .15s; }
 .acopy .pcell svg text { font-family:"UnGung","TWKai",serif; font-size:82px; fill:none; stroke:#C9B59A; stroke-linejoin:round; stroke-linecap:round; }
 .acopy .pilse-grid.hide .pcell svg { opacity:0; }
+/* 2027-01-02 훈음 라벨: 따라쓰기 네모 바로 아래 각 글자의 훈음 1줄 (시안 승인) */
+.acopy .punit { flex:none; width:var(--pcell, 74px); display:flex; flex-direction:column; align-items:center; gap:4px; }
+.acopy .phun { display:block; width:100%; text-align:center; white-space:nowrap; font-family:serif; font-size:min(11.5px, calc(var(--pcell, 74px) * 0.16)); font-weight:600; line-height:1.2; letter-spacing:.01em; color:#6D5B47; }
 .acopy .pilse-space { flex:none; height:1px; }
 .acopy .pilse-cv { position:absolute; inset:0; z-index:2; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; background:transparent; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-.acopy .pilse-note { margin-top:6px; font-family:sans-serif; font-size:11px; font-weight:600; color:#6E6355; line-height:1.45; word-break:keep-all; }
 .aq textarea { margin-top:8px; width:100%; min-height:96px; border:1px solid #B5A486; background:rgba(252,249,240,.7); padding:9px; font-family:serif; font-size:15px; resize:vertical; color:#1F1B17; }
 .aq .q { margin-top:6px; font-size:15px; font-weight:700; color:#2F4150; line-height:1.5; }
+/* 2027-01-02 ④ 버튼 행과 ⑤ 오늘의 사유 사이 여백 (승인 시안 반영) */
+.aq { margin-top:15px; }
 .astamp { margin-top:12px; width:100%; border:1.5px solid #2F4150; background:transparent; color:#2F4150; padding:11px; font-family:serif; font-weight:700; font-size:15px; letter-spacing:.04em; }
 .astamp.on { background:#2F4150; color:#F0E8D6; }
 body.mode-adult .navbtn { border-radius:3px; border-color:#B5A486; background:transparent; color:#4A423A; font-family:serif; }
@@ -554,6 +558,9 @@ function pilseRows(text, maxCols){
   if(cur.length) rows.push(cur);
   return rows;
 }
+/* 2027-01-02 훈음 라벨: 제6권 DAY 01~20 사자성어 훈음 (문구별 글자 순서 · 어문회/교육부 훈음, 문맥 보정) */
+var PILSE_HUN_SEQ = {"萬變不離其宗":["일만 만","변할 변","아닐 불","떠날 리","그 기","마루 종"],"一諾千金":["한 일","허락할 낙","일천 천","쇠 금"],"農者天下之大本":["농사 농","놈 자","하늘 천","아래 하","갈 지","큰 대","근본 본"],"歌以詠志":["노래 가","써 이","읊을 영","뜻 지"],"知己知彼 百戰不殆":["알 지","몸 기","알 지","저 피","일백 백","싸움 전","아닐 불","거의 태"],"明窓淨几":["밝을 명","창 창","깨끗할 정","안석 궤"],"業精於勤 荒於嬉":["업 업","정할 정","어조사 어","부지런할 근","거칠 황","어조사 어","아름다울 희"],"溫故而知新":["따뜻할 온","연고 고","말이을 이","알 지","새 신"],"會須一飮三百杯":["모일 회","모름지기 수","한 일","마실 음","석 삼","일백 백","잔 배"],"圖難於其易":["그림 도","어려울 난","어조사 어","그 기","쉬울 이"],"天地玄黃":["하늘 천","땅 지","검을 현","누를 황"],"太上有立德":["클 태","윗 상","있을 유","설 립","큰 덕"],"亡羊補牢":["망할 망","양 양","기울 보","우리 뢰"],"川流不息":["내 천","흐를 류","아닐 불","쉴 식"],"死生有命 富貴在天":["죽을 사","날 생","있을 유","목숨 명","부자 부","귀할 귀","있을 재","하늘 천"],"法不阿貴":["법 법","아닐 불","언덕 아","귀할 귀"],"君子之交淡如水":["임금 군","아들 자","갈 지","사귈 교","맑을 담","같을 여","물 수"],"大巧若拙":["큰 대","공교할 교","같을 약","졸할 졸"],"近朱者赤 近墨者黑":["가까울 근","붉을 주","놈 자","붉을 적","가까울 근","먹 묵","놈 자","검을 흑"],"來者猶可追":["올 래","놈 자","오히려 유","옳을 가","쫓을 추"]};
+var PILSE_HUN = {"萬":"일만 만","變":"변할 변","不":"아닐 불","離":"떠날 리","其":"그 기","宗":"마루 종","一":"한 일","諾":"허락할 낙","千":"일천 천","金":"쇠 금","農":"농사 농","者":"놈 자","天":"하늘 천","下":"아래 하","之":"갈 지","大":"큰 대","本":"근본 본","歌":"노래 가","以":"써 이","詠":"읊을 영","志":"뜻 지","知":"알 지","己":"몸 기","彼":"저 피","百":"일백 백","戰":"싸움 전","殆":"거의 태","明":"밝을 명","窓":"창 창","淨":"깨끗할 정","几":"안석 궤","業":"업 업","精":"정할 정","於":"어조사 어","勤":"부지런할 근","荒":"거칠 황","嬉":"아름다울 희","溫":"따뜻할 온","故":"연고 고","而":"말이을 이","新":"새 신","會":"모일 회","須":"모름지기 수","飮":"마실 음","三":"석 삼","杯":"잔 배","圖":"그림 도","難":"어려울 난","易":"쉬울 이","地":"땅 지","玄":"검을 현","黃":"누를 황","太":"클 태","上":"윗 상","有":"있을 유","立":"설 립","德":"큰 덕","亡":"망할 망","羊":"양 양","補":"기울 보","牢":"우리 뢰","川":"내 천","流":"흐를 류","息":"쉴 식","死":"죽을 사","生":"날 생","命":"목숨 명","富":"부자 부","貴":"귀할 귀","在":"있을 재","法":"법 법","阿":"언덕 아","君":"임금 군","子":"아들 자","交":"사귈 교","淡":"맑을 담","如":"같을 여","水":"물 수","巧":"공교할 교","若":"같을 약","拙":"졸할 졸","近":"가까울 근","朱":"붉을 주","赤":"붉을 적","墨":"먹 묵","黑":"검을 흑","來":"올 래","猶":"오히려 유","可":"옳을 가","追":"쫓을 추"};
 function buildPilseGrid(text){
   var wrap = document.getElementById('pilsewrap'), grid = document.getElementById('pilsegrid');
   if(!wrap || !grid) return null;
@@ -588,12 +595,18 @@ function buildPilseGrid(text){
   var sw = (1.6 * 100 / cell).toFixed(2);                // 화면에서 약 1.6px 굵기의 외곽선
   var spaceW = Math.round(cell * 0.5);
   var html = '';
+  var hidx = 0;
   for(var a=0;a<rows.length;a++){
     html += '<div class="prow">';
     for(var b=0;b<rows[a].length;b++){
       var t = rows[a][b];
       if(t === ' ') html += '<span class="pilse-space" style="width:' + spaceW + 'px"></span>';
-      else html += '<div class="pcell"><svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="50" text-anchor="middle" dominant-baseline="central" stroke-width="' + sw + '">' + esc(t) + '</text></svg></div>';
+      else {
+        var seq = PILSE_HUN_SEQ[String(text || '').trim()];
+        var hun = seq ? (seq[hidx] || '') : (PILSE_HUN[t] || '');
+        hidx++;
+        html += '<div class="punit"><div class="pcell"><svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="50" text-anchor="middle" dominant-baseline="central" stroke-width="' + sw + '">' + esc(t) + '</text></svg></div>' + (hun ? '<span class="phun">' + esc(hun) + '</span>' : '') + '</div>';
+      }
     }
     html += '</div>';
   }
@@ -888,7 +901,6 @@ function renderAdult(){
     +   charBlock(d.chars[0]) + charBlock(d.chars[1])
     +   '<div class="acopy"><div class="alab">④ 오늘의 사자성어 · 한 줄 따라 쓰기</div>'
     +     '<div class="pilse-wrap" id="pilsewrap" data-text="'+esc(cp.text)+'"><div class="pilse-grid'+(S.copyShow?'':' hide')+'" id="pilsegrid"></div><canvas class="pilse-cv" id="pilsecv" aria-label="필사 문장 테두리 따라 쓰기"></canvas></div>'
-    +     '<div class="pilse-note">속이 빈 테두리 안을 손가락이나 펜으로 따라 써 보세요.</div>'
     +     '<div class="subl">'+esc(cp.read)+' — '+hj(cp.gloss)+'</div>'
     +     '<div class="atools"><button class="abtn'+(S.copyShow?' on':'')+'" data-act="atoggle-copy">'+(S.copyShow?'테두리 숨기기':'테두리 보기')+'</button><button class="abtn" data-act="acopy-clear">쓴 것 지우기</button></div></div>'
     +   '<div class="aq"><div class="alab">⑤ 오늘의 사유</div><div class="q">'+esc(d.question)+'</div>'
